@@ -348,14 +348,18 @@ if [ "${#EXT_NAMES[@]}" -gt 0 ]; then
 fi
 
 echo "==> Fixing permissions for the web server group (www-data)"
+# Through sudo, like the rest of this script: being listed in www-data in
+# /etc/group is not enough when this process started before that membership
+# (or was started by a program that drops it), and web requests can leave
+# files owned by www-data that only root can change.
 for d in cache store files config images/avatars/upload; do
 	if [ -d "$PHPBB_ROOT/$d" ]; then
-		chgrp -R www-data "$PHPBB_ROOT/$d"
-		chmod -R g+rwX "$PHPBB_ROOT/$d"
+		sudo chgrp -R www-data "$PHPBB_ROOT/$d"
+		sudo chmod -R g+rwX "$PHPBB_ROOT/$d"
 	fi
 done
-chgrp www-data "$PHPBB_ROOT"
-chmod g+rwx "$PHPBB_ROOT"
+sudo chgrp www-data "$PHPBB_ROOT"
+sudo chmod g+rwx "$PHPBB_ROOT"
 
 # Not the same directory as $PHPBB_ROOT/files above - this is an
 # extension's OWN attachment dir in its source checkout. Knowledgebase's
