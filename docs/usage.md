@@ -129,7 +129,9 @@ an existing one. For an empty folder, `3.3` downloads the release zip and
 checks its SHA-256. `master` fetches the newest `master` commit with git
 (a shallow fetch into `~/.cache/seed-forum/phpbb-master.git`, or under
 `$XDG_CACHE_HOME`), exports its `phpBB/` folder, and installs its Composer
-packages with the `composer.phar` from the same commit. This is the same
+packages with the same commit's Composer: its `composer` wrapper script, which
+downloads the Composer version phpBB pins and checks its SHA-256, or the
+bundled `composer.phar` in commits from before phpBB removed it. This is the same
 `composer install --no-dev` step phpBB's own release build runs. The exported
 commit is written to `.seed-forum-phpbb-source` in the board folder. To pick
 up a newer `master`, empty the board folder and reset again.

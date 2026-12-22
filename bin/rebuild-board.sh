@@ -92,8 +92,10 @@ download_release_33() {
 
 # Fresh machine or wiped folder: export phpBB's master branch (4.0) into
 # PHPBB_ROOT. Mirrors the "export" target of phpBB's build/build.xml: the
-# phpBB/ folder from git archive, then the same commit's composer.phar
-# installs the locked non-dev packages. Git checks every object against its
+# phpBB/ folder from git archive, then the same commit's Composer installs
+# the locked non-dev packages: the composer wrapper script (which downloads
+# a pinned Composer and checks its SHA-256) since phpBB removed the bundled
+# composer.phar in December 2026, composer.phar in older commits. Git checks every object against its
 # hash; the exported commit is recorded in .seed-forum-phpbb-source.
 PHPBB_GIT_URL="https://github.com/phpbb/phpbb.git"
 PHPBB_PULL_REQUEST="${PHPBB_PULL_REQUEST:-}"
@@ -123,9 +125,13 @@ export_master() {
 	commit="$(git -C "$cache_dir" rev-parse FETCH_HEAD)"
 	BUILD_DIR="$(mktemp -d)"
 	trap 'rm -rf "$BUILD_DIR"' EXIT
-	git -C "$cache_dir" archive "$commit" phpBB composer.phar | tar -xf - -C "$BUILD_DIR"
+	local composer=composer.phar
+	if git -C "$cache_dir" cat-file -e "$commit:composer" 2> /dev/null; then
+		composer=composer
+	fi
+	git -C "$cache_dir" archive "$commit" phpBB "$composer" | tar -xf - -C "$BUILD_DIR"
 	echo "==> Installing Composer packages for phpBB $PHPBB_GIT_REF $commit"
-	(cd "$BUILD_DIR/phpBB" && php ../composer.phar install --no-dev --optimize-autoloader --ignore-platform-reqs --no-interaction --no-progress)
+	(cd "$BUILD_DIR/phpBB" && php "../$composer" install --no-dev --optimize-autoloader --ignore-platform-reqs --no-interaction --no-progress)
 	mkdir -p "$PHPBB_ROOT"
 	(shopt -s dotglob && mv "$BUILD_DIR/phpBB/"* "$PHPBB_ROOT/")
 	rm -rf "$BUILD_DIR"
